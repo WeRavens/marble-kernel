@@ -130,14 +130,10 @@ integrate_root() {
 }
 
 apply_phase2_patches() {
-  if [[ "$PELT_HALFLIFE" != "32" ]]; then
-    log "Applying Phase 2 PELT half-life patch (${PELT_HALFLIFE}ms)..."
-    python3 "$REPO_ROOT/scripts/apply_evox_full_phase2.py" \
-      --kernel-dir "$KERNEL_DIR" \
-      --pelt-halflife "$PELT_HALFLIFE"
-  else
-    log "Using stock PELT half-life (32ms)."
-  fi
+  log "Applying Phase 2 patches (PELT=${PELT_HALFLIFE}ms + dwc3 -O3 kretprobe noinline fix)..."
+  python3 "$REPO_ROOT/scripts/apply_evox_full_phase2.py" \
+    --kernel-dir "$KERNEL_DIR" \
+    --pelt-halflife "$PELT_HALFLIFE"
 }
 
 apply_phase3_patches() {

@@ -70,12 +70,55 @@ def patch_pelt(kernel_dir: Path, halflife: int) -> None:
     print(f"[phase2] Set boot default PELT half-life to {halflife}ms in kernel/sched/pelt.c")
 
 
+def fix_dwc3_kretprobe_noinline(kernel_dir: Path) -> None:
+    """Prevent Clang -O3/LTO from inlining dwc3 gadget functions hooked by dwc3-msm-ops.c kretprobes."""
+    gadget_c = kernel_dir / "drivers" / "usb" / "dwc3" / "gadget.c"
+    assert gadget_c.is_file(), f"Missing {gadget_c}"
+    text = gadget_c.read_text(encoding="utf-8")
+
+    replacements = [
+        (
+            "static int dwc3_gadget_run_stop(struct dwc3 *dwc, int is_on, int suspend)\n",
+            "static noinline int dwc3_gadget_run_stop(struct dwc3 *dwc, int is_on, int suspend)\n",
+        ),
+        (
+            "static int dwc3_gadget_pullup(struct usb_gadget *g, int is_on)\n",
+            "static noinline int dwc3_gadget_pullup(struct usb_gadget *g, int is_on)\n",
+        ),
+        (
+            "static int __dwc3_gadget_start(struct dwc3 *dwc)\n",
+            "static noinline int __dwc3_gadget_start(struct dwc3 *dwc)\n",
+        ),
+        (
+            "static void dwc3_gadget_reset_interrupt(struct dwc3 *dwc)\n",
+            "static noinline void dwc3_gadget_reset_interrupt(struct dwc3 *dwc)\n",
+        ),
+        (
+            "static void dwc3_gadget_conndone_interrupt(struct dwc3 *dwc)\n",
+            "static noinline void dwc3_gadget_conndone_interrupt(struct dwc3 *dwc)\n",
+        ),
+    ]
+
+    patched = 0
+    for old, new in replacements:
+        if new in text:
+            continue
+        assert old in text, f"Expected dwc3 signature not found in gadget.c: {old.strip()}"
+        text = text.replace(old, new, 1)
+        patched += 1
+
+    if patched:
+        gadget_c.write_text(text, encoding="utf-8", newline="\n")
+    print(f"[phase2] Marked {patched} dwc3 kretprobe target(s) as noinline in drivers/usb/dwc3/gadget.c")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--kernel-dir", required=True, type=Path)
     parser.add_argument("--pelt-halflife", type=int, default=32)
     args = parser.parse_args()
     patch_pelt(args.kernel_dir, args.pelt_halflife)
+    fix_dwc3_kretprobe_noinline(args.kernel_dir)
 
 
 if __name__ == "__main__":
