@@ -113,7 +113,7 @@ do_apply() {
   if [ "$OPT_UFS_SSG" = "1" ]; then
     write_val /proc/sys/vm/dirty_writeback_centisecs 500
     write_val /proc/sys/vm/dirty_expire_centisecs 3000
-    for q in /sys/block/sd*/queue /sys/block/dm-*/queue; do
+    for q in /sys/block/sd*/queue; do
       [ -d "$q" ] || continue
       if [ -r "$q/scheduler" ] && grep -qw "ssg" "$q/scheduler" 2>/dev/null; then
         write_val "$q/scheduler" ssg
@@ -123,10 +123,15 @@ do_apply() {
       write_val "$q/read_ahead_kb" 128
       write_val "$q/nr_requests" 128
     done
+    for q in /sys/block/dm-*/queue; do
+      [ -d "$q" ] || continue
+      write_val "$q/iostats" 0
+      write_val "$q/add_random" 0
+      write_val "$q/read_ahead_kb" 128
+    done
   fi
 
   # 4. WALT Scheduler responsiveness (verified /proc/sys/walt/* paths on SM8450)
-  write_val /proc/sys/kernel/sched_autogroup_enabled 0
   write_val /proc/sys/walt/input_boost/input_boost_ms "$INPUT_BOOST"
   write_val /proc/sys/walt/sched_upmigrate "$UPMIG"
   write_val /proc/sys/walt/sched_downmigrate "$DOWNMIG"
@@ -146,12 +151,17 @@ do_apply() {
 
   # 6. Standby power saving & reduce debug overhead
   if [ "$OPT_IDLE_SAVING" = "1" ]; then
-    write_val /sys/module/workqueue/parameters/power_efficient "$WQ_PE"
+    if [ -w /sys/module/workqueue/parameters/power_efficient ]; then
+      write_val /sys/module/workqueue/parameters/power_efficient "$WQ_PE"
+    fi
     write_val /sys/kernel/tracing/tracing_on 0
     write_val /proc/sys/kernel/sched_schedstats 0
     write_val /proc/sys/kernel/printk_devkmsg off
   else
-    write_val /sys/module/workqueue/parameters/power_efficient N
+    if [ -w /sys/module/workqueue/parameters/power_efficient ]; then
+      write_val /sys/module/workqueue/parameters/power_efficient N
+    fi
+    write_val /proc/sys/kernel/printk_devkmsg ratelimit
   fi
 
   # 7. Privacy & Stealth
