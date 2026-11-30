@@ -101,7 +101,7 @@
   <div class="header">
     <div class="title">
       <h1>MarblePerf Tuner</h1>
-      <p>POCO F5 (marble) • MarbleEvoX v1.3</p>
+      <p>POCO F5 (marble) • MarbleEvoX v1.4</p>
     </div>
     <button class="btn-icon" onclick="loadStatus(true)">Refresh</button>
   </div>
@@ -116,6 +116,7 @@
       <div class="stat"><div class="k">Suhu Baterai</div><div class="v" id="st_temp">...</div></div>
       <div class="stat"><div class="k">Power-Eff WQ</div><div class="v" id="st_wq">...</div></div>
     </div>
+    <div class="stat" style="margin-top:8px"><div class="k">Status Charging</div><div class="v" id="st_chg">...</div></div>
     <div style="margin-top:8px;font-size:11px;color:var(--muted)" id="st_kernel">Kernel: ...</div>
   </div>
 
@@ -177,6 +178,13 @@
         <div class="desc">Sembunyikan pointer kernel &amp; dmesg dari app non-root</div>
       </div>
       <label class="switch"><input type="checkbox" id="opt_PRIVACY" onchange="saveAndApply()"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-info">
+        <div class="name">Fast Charge Boost (Guard 42&deg;C)</div>
+        <div class="desc">Lepas limit thermal cas saat suhu &lt; 42&deg;C (otomatis mati jika panas)</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="opt_FASTCHG" onchange="saveAndApply()"><span class="slider"></span></label>
     </div>
   </div>
 
@@ -241,6 +249,7 @@ async function loadStatus(showToast) {
     document.getElementById("st_gpu").textContent = map.GPU_MHZ || "-";
     document.getElementById("st_temp").textContent = map.BATT_TEMP || "-";
     document.getElementById("st_wq").textContent = map.WQ_PE || "-";
+    document.getElementById("st_chg").textContent = map.CHG_INFO || "-";
     document.getElementById("st_kernel").textContent = "Kernel: " + (map.KERNEL || "-");
 
     highlightProfile(map.PROFILE);
@@ -248,6 +257,8 @@ async function loadStatus(showToast) {
       const cb = document.getElementById("opt_" + k);
       if (cb) cb.checked = (map["OPT_" + k] !== "0");
     });
+    const fcb = document.getElementById("opt_FASTCHG");
+    if (fcb) fcb.checked = (map.OPT_FASTCHG === "1");
 
     const lres = await ksuExec("tail -n 30 /data/local/tmp/marbleperf_tuner.log 2>/dev/null || echo 'Belum ada log'");
     document.getElementById("log_box").textContent = lres.stdout.trim() || "Belum ada log";
@@ -271,7 +282,8 @@ async function saveAndApply() {
     `OPT_UFS_SSG="${g("UFS_SSG")}"`,
     `OPT_GPU="${g("GPU")}"`,
     `OPT_IDLE_SAVING="${g("IDLE_SAVING")}"`,
-    `OPT_PRIVACY="${g("PRIVACY")}"`
+    `OPT_PRIVACY="${g("PRIVACY")}"`,
+    `OPT_FASTCHG="${g("FASTCHG")}"`
   ].join("\n");
   try {
     toast("Menerapkan...");

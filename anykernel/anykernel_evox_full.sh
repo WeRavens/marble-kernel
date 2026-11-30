@@ -176,8 +176,8 @@ if [ -f "$AKHOME/_ksu_tuner/module.prop" ] && [ -f "$AKHOME/_ksu_tuner/service.s
   ui_print " ";
   if [ -d "/data/adb" ]; then
     ui_print "================================================";
-    ui_print "  Install MarblePerf-Tuner v1.3 + WebUI?";
-    ui_print "  (Profil + BBR + MGLRU + SSG + GPU + Standby)";
+    ui_print "  Install MarblePerf-Tuner v1.4 + WebUI?";
+    ui_print "  (Profil + FastCharge + BBR + MGLRU + SSG + GPU)";
     ui_print "  [Vol+] = YA (Install ke KernelSU-Next)";
     ui_print "  [Vol-] = TIDAK (Lewati)";
     ui_print "  (Otomatis lewati dalam 10 detik)";
@@ -213,7 +213,7 @@ if [ -f "$AKHOME/_ksu_tuner/module.prop" ] && [ -f "$AKHOME/_ksu_tuner/service.s
       chmod 0755 "$mod_dst" "$mod_dst/webroot" "$mod_dst/service.sh" "$mod_dst/apply.sh";
       chmod 0644 "$mod_dst/module.prop" "$mod_dst/webroot/index.html";
       chcon -R u:object_r:adb_data_file:s0 "$mod_dst" 2>/dev/null || true;
-      ui_print "  [OK] MarblePerf-Tuner v1.3 + WebUI terpasang!";
+      ui_print "  [OK] MarblePerf-Tuner v1.4 + WebUI terpasang!";
     else
       ui_print "  [-] Instalasi MarblePerf-Tuner dilewati.";
     fi;

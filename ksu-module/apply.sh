@@ -15,6 +15,7 @@ load_conf() {
   OPT_GPU="1"
   OPT_IDLE_SAVING="1"
   OPT_PRIVACY="1"
+  OPT_FASTCHG="0"
   if [ -f "$CONF" ]; then
     . "$CONF" 2>/dev/null || true
   else
@@ -31,6 +32,7 @@ OPT_UFS_SSG="$OPT_UFS_SSG"
 OPT_GPU="$OPT_GPU"
 OPT_IDLE_SAVING="$OPT_IDLE_SAVING"
 OPT_PRIVACY="$OPT_PRIVACY"
+OPT_FASTCHG="$OPT_FASTCHG"
 EOF
   chmod 0644 "$CONF" 2>/dev/null || true
 }
@@ -155,6 +157,20 @@ do_apply() {
     write_val /proc/sys/kernel/dmesg_restrict 0
   fi
 
+  # 8. Fast Charge Boost (with 42.0 C thermal safety guard)
+  if [ "$OPT_FASTCHG" = "1" ]; then
+    batt_t="$(cat /sys/class/power_supply/battery/temp 2>/dev/null || echo 0)"
+    if [ "$batt_t" -lt 420 ]; then
+      write_val /sys/class/qcom-battery/thermal_remove 1
+      write_val /sys/class/power_supply/battery/charge_control_limit 0
+    else
+      write_val /sys/class/qcom-battery/thermal_remove 0
+      echo "[SAFE] Battery temp ${batt_t} (>= 42.0 C): Fast Charge Boost paused for safety" >> "$LOG"
+    fi
+  else
+    write_val /sys/class/qcom-battery/thermal_remove 0
+  fi
+
   echo "=== Done ===" >> "$LOG"
 }
 
@@ -169,6 +185,16 @@ do_status() {
   batt_raw="$(cat /sys/class/power_supply/battery/temp 2>/dev/null || echo 0)"
   batt_c="$((batt_raw / 10)).$((batt_raw % 10))"
   wq_pe="$(cat /sys/module/workqueue/parameters/power_efficient 2>/dev/null || echo -)"
+  chg_st="$(cat /sys/class/power_supply/battery/status 2>/dev/null || echo -)"
+  chg_type="$(cat /sys/class/qcom-battery/real_type 2>/dev/null || echo -)"
+  chg_w="$(cat /sys/class/qcom-battery/power_max 2>/dev/null || echo 0)"
+  chg_lvl="$(cat /sys/class/power_supply/battery/charge_control_limit 2>/dev/null || echo -)"
+  th_rem="$(cat /sys/class/qcom-battery/thermal_remove 2>/dev/null || echo 0)"
+  if [ "$chg_st" = "Charging" ]; then
+    chg_info="${chg_type} ${chg_w}W (Lvl ${chg_lvl}, Boost=${th_rem})"
+  else
+    chg_info="${chg_st}"
+  fi
 
   echo "KERNEL=$kver"
   echo "TCP=$tcp"
@@ -177,6 +203,7 @@ do_status() {
   echo "GPU_MHZ=${gpu_mhz} MHz"
   echo "BATT_TEMP=${batt_c} C"
   echo "WQ_PE=$wq_pe"
+  echo "CHG_INFO=$chg_info"
   echo "PROFILE=$PROFILE"
   echo "OPT_NET=$OPT_NET"
   echo "OPT_MGLRU=$OPT_MGLRU"
@@ -184,6 +211,7 @@ do_status() {
   echo "OPT_GPU=$OPT_GPU"
   echo "OPT_IDLE_SAVING=$OPT_IDLE_SAVING"
   echo "OPT_PRIVACY=$OPT_PRIVACY"
+  echo "OPT_FASTCHG=$OPT_FASTCHG"
 }
 
 case "${1:-apply}" in

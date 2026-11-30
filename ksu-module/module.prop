@@ -1,6 +1,6 @@
 id=marbleperf_tuner
 name=MarblePerf Runtime Tuner (POCO F5)
-version=v1.3
-versionCode=130
+version=v1.4
+versionCode=140
 author=WeRavens
-description=WebUI + runtime tuner for POCO F5 (marble) on MarbleEvoX: Profiles (Balanced/Battery/Gaming), TCP BBR+Anti-Lag, MGLRU, UFS+SSG, Adreno 725 GPU, Standby & Privacy.
+description=WebUI + runtime tuner for POCO F5 (marble) on MarbleEvoX: Profiles (Balanced/Battery/Gaming), Fast Charge Boost (42C guard), BBR, MGLRU, SSG, GPU, Standby & Privacy.
