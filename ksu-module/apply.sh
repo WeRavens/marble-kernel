@@ -40,8 +40,14 @@ EOF
 write_val() {
   local path="$1"
   local val="$2"
-  if [ -w "$path" ]; then
-    echo "$val" > "$path" 2>/dev/null && echo "[OK] $path = $val" >> "$LOG"
+  if [ ! -e "$path" ]; then
+    echo "[SKIP] $path (not found)" >> "$LOG"
+    return 0
+  fi
+  if echo "$val" > "$path" 2>/dev/null; then
+    echo "[OK] $path = $val" >> "$LOG"
+  else
+    echo "[FAIL] $path = $val" >> "$LOG"
   fi
 }
 
@@ -119,11 +125,11 @@ do_apply() {
     done
   fi
 
-  # 4. WALT Scheduler responsiveness
+  # 4. WALT Scheduler responsiveness (verified /proc/sys/walt/* paths on SM8450)
   write_val /proc/sys/kernel/sched_autogroup_enabled 0
   write_val /proc/sys/walt/input_boost/input_boost_ms "$INPUT_BOOST"
-  write_val /proc/sys/kernel/sched_upmigrate "$UPMIG"
-  write_val /proc/sys/kernel/sched_downmigrate "$DOWNMIG"
+  write_val /proc/sys/walt/sched_upmigrate "$UPMIG"
+  write_val /proc/sys/walt/sched_downmigrate "$DOWNMIG"
 
   # 5. Adreno 725 GPU tuning
   if [ "$OPT_GPU" = "1" ]; then
